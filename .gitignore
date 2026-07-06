@@ -2,4 +2,6 @@ songs.txt
 mystery-songs.txt
 .env
 node_modules
+seen-track-ids.txt
+.superpowers/
 

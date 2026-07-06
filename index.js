@@ -4,8 +4,8 @@ const cheerio = require('cheerio');
 
 const {
   SPOTIFY_PLAYLIST_ID,
-  SONGS_TXT_FN = 'data/songs.txt',
   MYSTERY_SONGS_TXT_FN = 'data/mystery-songs.txt',
+  SEEN_TRACKS_TXT_FN = 'data/seen-track-ids.txt',
   STREEMLION_JSON_URL = 'https://radio.streemlion.com:2405/status-json.xsl',
   INTERVAL = 60 * 1000,
 } = require('./lib/config')();
@@ -14,28 +14,25 @@ const log = require('./lib/log')().child({
   name: 'index',
 });
 
-const {
-  clearAccessToken,
-  fetchSpotify,
-  fetchSpotifyAllPages,
-} = require('./lib/spotify');
+const { clearAccessToken, fetchSpotify } = require('./lib/spotify');
 
-let seenTrackIds = [];
+const { loadSeenTrackIds, appendSeenTrackId } = require('./lib/seen-tracks');
+
+let seenTrackIds = new Set();
 
 async function main() {
   clearAccessToken();
-  log.info({ msg: 'Loading seen tracks from playlist' });
-  await loadSeenTrackIdsFromPlaylist();
+  seenTrackIds = loadSeenTrackIds(SEEN_TRACKS_TXT_FN);
+  if (seenTrackIds.size === 0) {
+    log.warn({
+      msg: 'Seen-tracks cache empty or missing — run `make seed` to build it from the playlist',
+      file: SEEN_TRACKS_TXT_FN,
+    });
+  }
+  log.info({ msg: 'Loaded seen tracks from cache', count: seenTrackIds.size });
 
   update();
   setInterval(update, INTERVAL);
-}
-
-async function loadSeenTrackIdsFromPlaylist() {
-  const items = await fetchSpotifyAllPages(
-    `playlists/${SPOTIFY_PLAYLIST_ID}/tracks`
-  );
-  seenTrackIds = items.map((item) => item.track.id);
 }
 
 async function update() {
@@ -131,8 +128,7 @@ async function addSong(song) {
   if (result && result.tracks && result.tracks.items.length) {
     const tracksToAdd = result.tracks.items
       .slice(0, 1)
-      .filter((track) => !seenTrackIds.includes(track.id));
-    seenTrackIds.push(...tracksToAdd.map((track) => track.id));
+      .filter((track) => !seenTrackIds.has(track.id));
     newTracksCount = tracksToAdd.length;
 
     const uris = tracksToAdd.map((track) => track.uri);
@@ -143,6 +139,10 @@ async function addSong(song) {
           uris: uris,
         }),
       });
+      for (const track of tracksToAdd) {
+        seenTrackIds.add(track.id);
+        appendSeenTrackId(SEEN_TRACKS_TXT_FN, track.id);
+      }
     }
   } else {
     isMysterious = true;
