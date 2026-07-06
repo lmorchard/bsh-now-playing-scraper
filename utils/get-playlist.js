@@ -2,10 +2,8 @@ const log = require('../lib/log')().child({ module: 'get-playlist' });
 const { fetchPlaylistItems } = require('../lib/spotify');
 const { writeSeenTrackIds } = require('../lib/seen-tracks');
 
-const {
-  SPOTIFY_PLAYLIST_ID,
-  SEEN_TRACKS_TXT_FN = 'data/seen-track-ids.txt',
-} = require('../lib/config')();
+const { SPOTIFY_PLAYLIST_ID, SEEN_TRACKS_TXT_FN = 'data/seen-track-ids.txt' } =
+  require('../lib/config')();
 
 async function main() {
   const items = await fetchPlaylistItems(SPOTIFY_PLAYLIST_ID);

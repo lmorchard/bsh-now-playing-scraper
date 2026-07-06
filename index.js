@@ -16,10 +16,7 @@ const log = require('./lib/log')().child({
 
 const { clearAccessToken, fetchSpotify } = require('./lib/spotify');
 
-const {
-  loadSeenTrackIds,
-  appendSeenTrackId,
-} = require('./lib/seen-tracks');
+const { loadSeenTrackIds, appendSeenTrackId } = require('./lib/seen-tracks');
 
 let seenTrackIds = new Set();
 
